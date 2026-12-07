@@ -241,6 +241,12 @@ class SLConnection:
         from .ping import ping_node
         return await ping_node(self._client, self._base_url, node_id)
 
+    async def get_metadata(self) -> str:
+        """Returns the raw XML of the service $metadata document."""
+        await self._ensure_session()
+        response = await self._make_request("GET", "$metadata", raw_response=True)
+        return response.text
+
     async def post_attachment(self, file_path: str) -> SLAttachment:
         """Uploads a file as an attachment (must exist on Service Layer server filesystem)."""
         await self._ensure_session()

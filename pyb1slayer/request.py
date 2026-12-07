@@ -18,6 +18,7 @@ class SLRequest:
 
         # Query options
         self._select: Optional[str] = None
+        self._expand: Optional[str] = None
         self._filter: Optional[str] = None
         self._orderby: Optional[str] = None
         self._top: Optional[int] = None
@@ -36,6 +37,11 @@ class SLRequest:
     def select(self, fields: str) -> "SLRequest":
         """Specifies the fields to return ($select)."""
         self._select = fields
+        return self
+
+    def expand(self, fields: str) -> "SLRequest":
+        """Expands related entities or collections ($expand)."""
+        self._expand = fields
         return self
 
     def filter(self, condition: str) -> "SLRequest":
@@ -91,6 +97,8 @@ class SLRequest:
 
         if self._select:
             params["$select"] = self._select
+        if self._expand:
+            params["$expand"] = self._expand
         if self._filter:
             params["$filter"] = self._filter
         if self._orderby:
