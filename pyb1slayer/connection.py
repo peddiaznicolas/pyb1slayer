@@ -7,6 +7,7 @@ from .exceptions import (
     SLAuthError,
     SLConnectionError,
     SLRequestError,
+    parse_sl_error,
 )
 from .models import SLAttachment, SLPingResponse
 from .request import SLRequest
@@ -205,7 +206,10 @@ class SLConnection:
                     merged_headers = {**self._build_headers(), **(headers or {})}
                     await asyncio.sleep(self._backoff_factor * (2 ** attempt))
                     continue
-                raise SLRequestError(f"Request failed: {e.response.text}") from e
+                code, message = parse_sl_error(e.response)
+                raise SLRequestError(
+                    message, code=code, raw_response=e.response.text
+                ) from e
             except httpx.RequestError as e:
                 if attempt < self._max_retries:
                     await asyncio.sleep(self._backoff_factor * (2 ** attempt))
