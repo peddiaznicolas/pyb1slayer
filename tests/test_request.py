@@ -1,6 +1,6 @@
 import httpx
 
-from tests.conftest import BASE_URL
+from conftest import BASE_URL
 
 
 def test_expand_in_query_string(sl):
