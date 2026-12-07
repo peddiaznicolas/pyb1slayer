@@ -37,3 +37,9 @@ async def test_relogin_on_401(sl, monkeypatch):
     result = await sl.request("BusinessPartners", "C1").get()
     assert result == {"CardCode": "C1"}
     assert sl.login_route.call_count == 2
+
+
+def test_version():
+    import pyb1slayer
+
+    assert pyb1slayer.__version__ == "0.2.0"

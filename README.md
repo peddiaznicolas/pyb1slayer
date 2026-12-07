@@ -18,3 +18,36 @@ Inspired by the .NET library [B1SLayer](https://community.sap.com/t5/enterprise-
 
 ```bash
 pip install pyb1slayer
+
+
+---
+
+## Expanding related entities
+
+Use `expand()` to add `$expand` to a request:
+
+```python
+order = await sl.request("Orders", 123).expand("DocumentLines").get()
+```
+
+## Reading the service metadata
+
+`get_metadata()` returns the raw XML of the Service Layer `$metadata` document as a string:
+
+```python
+xml = await sl.get_metadata()
+```
+
+## Errors with a Service Layer code
+
+`SLRequestError` exposes the Service Layer error code in `.code` (an `int`, or `None` if the response has no parsed code) and prints it in its string form as `[SL-<code>] <message>`:
+
+```python
+from pyb1slayer.exceptions import SLRequestError
+
+try:
+    await sl.request("BusinessPartners").post({"CardCode": "C1"})
+except SLRequestError as e:
+    print(e.code)  # e.g. -10
+    print(e)       # e.g. [SL--10] Duplicate key
+```
