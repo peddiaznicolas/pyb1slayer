@@ -52,3 +52,7 @@ except SLRequestError as e:
     print(e.code)  # e.g. -10
     print(e)       # e.g. [SL--10] Duplicate key
 ```
+
+Note: `str(SLRequestError)` is now `[SL-<code>] <message>` (behavior change vs 0.1.x).
+
+Network errors are retried automatically, but `POST` and `PATCH` are not retried after a read timeout (the request may already have been processed by SAP), to avoid creating duplicate documents. Only connection failures where the request never left (connect errors, connect/pool timeouts) are retried for those methods.

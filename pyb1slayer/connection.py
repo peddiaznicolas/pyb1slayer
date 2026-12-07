@@ -211,7 +211,12 @@ class SLConnection:
                     message, code=code, raw_response=e.response.text
                 ) from e
             except httpx.RequestError as e:
-                if attempt < self._max_retries:
+                # Only retry when it is safe: idempotent methods, or errors
+                # where the request never reached the server.
+                safe_to_retry = method.upper() in ("GET", "HEAD", "OPTIONS") or isinstance(
+                    e, (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
+                )
+                if safe_to_retry and attempt < self._max_retries:
                     await asyncio.sleep(self._backoff_factor * (2 ** attempt))
                     continue
                 raise SLConnectionError(f"Network error: {e}") from e
