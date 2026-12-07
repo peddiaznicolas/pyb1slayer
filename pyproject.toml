@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyb1slayer"
-version = "0.1.2.dev4"
+version = "0.2.0"
 description = "A clean and fluent Python client for SAP Business One Service Layer"
 readme = "README.md"
 license = {text = "MIT"}
@@ -30,6 +30,9 @@ dependencies = [
 ]
 requires-python = ">=3.9"
 
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio", "respx"]
+
 [project.urls]
 Homepage = "https://github.com/peddiaznicolas/pyb1slayer"
 Repository = "https://github.com/peddiaznicolas/pyb1slayer"
@@ -39,3 +42,6 @@ Changelog = "https://github.com/peddiaznicolas/pyb1slayer/releases"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["pyb1slayer*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

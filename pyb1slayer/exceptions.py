@@ -1,4 +1,7 @@
-from typing import Optional, Any
+from typing import Optional, Any, TYPE_CHECKING, Tuple
+
+if TYPE_CHECKING:
+    import httpx
 
 
 class SLBaseError(Exception):
@@ -102,3 +105,36 @@ class SLUnsupportedOperationError(SLBaseError):
     def __init__(self, message: str = "The requested action is not supported for this object"):
         self.message = message
         super().__init__(self.message)
+
+
+def parse_sl_error(response: "httpx.Response") -> Tuple[Optional[int], str]:
+    """
+    Extracts (code, message) from a Service Layer error response.
+
+    Handles both body shapes:
+      {"error": {"code": -10, "message": {"lang": "en-us", "value": "..."}}}
+      {"error": {"code": "-5006", "message": "..."}}
+    If the body is not JSON or has no "error" object, returns (None, body text).
+    """
+    text = response.text
+    try:
+        data = response.json()
+    except ValueError:
+        return None, text
+    error = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(error, dict):
+        return None, text
+
+    code: Optional[int] = None
+    raw_code = error.get("code")
+    try:
+        code = int(raw_code) if raw_code is not None else None
+    except (TypeError, ValueError):
+        code = None
+
+    message = error.get("message")
+    if isinstance(message, dict):
+        message = message.get("value")
+    if not isinstance(message, str):
+        message = text
+    return code, message

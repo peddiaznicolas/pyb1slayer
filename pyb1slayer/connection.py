@@ -7,6 +7,7 @@ from .exceptions import (
     SLAuthError,
     SLConnectionError,
     SLRequestError,
+    parse_sl_error,
 )
 from .models import SLAttachment, SLPingResponse
 from .request import SLRequest
@@ -195,6 +196,8 @@ class SLConnection:
                     continue
 
                 response.raise_for_status()
+                if not raw_response and (response.status_code == 204 or not response.content):
+                    return None
                 return response if raw_response else response.json()
 
             except httpx.HTTPStatusError as e:
@@ -203,9 +206,17 @@ class SLConnection:
                     merged_headers = {**self._build_headers(), **(headers or {})}
                     await asyncio.sleep(self._backoff_factor * (2 ** attempt))
                     continue
-                raise SLRequestError(f"Request failed: {e.response.text}") from e
+                code, message = parse_sl_error(e.response)
+                raise SLRequestError(
+                    message, code=code, raw_response=e.response.text
+                ) from e
             except httpx.RequestError as e:
-                if attempt < self._max_retries:
+                # Only retry when it is safe: idempotent methods, or errors
+                # where the request never reached the server.
+                safe_to_retry = method.upper() in ("GET", "HEAD", "OPTIONS") or isinstance(
+                    e, (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
+                )
+                if safe_to_retry and attempt < self._max_retries:
                     await asyncio.sleep(self._backoff_factor * (2 ** attempt))
                     continue
                 raise SLConnectionError(f"Network error: {e}") from e
@@ -234,6 +245,12 @@ class SLConnection:
         await self._ensure_session()
         from .ping import ping_node
         return await ping_node(self._client, self._base_url, node_id)
+
+    async def get_metadata(self) -> str:
+        """Returns the raw XML of the service $metadata document."""
+        await self._ensure_session()
+        response = await self._make_request("GET", "$metadata", raw_response=True)
+        return response.text
 
     async def post_attachment(self, file_path: str) -> SLAttachment:
         """Uploads a file as an attachment (must exist on Service Layer server filesystem)."""
