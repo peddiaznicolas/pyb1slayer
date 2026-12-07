@@ -195,6 +195,8 @@ class SLConnection:
                     continue
 
                 response.raise_for_status()
+                if not raw_response and (response.status_code == 204 or not response.content):
+                    return None
                 return response if raw_response else response.json()
 
             except httpx.HTTPStatusError as e:
